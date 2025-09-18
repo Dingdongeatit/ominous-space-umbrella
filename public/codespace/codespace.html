@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Codespace – ScriptlyCoding</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="style.css">
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-storage.js"></script>
+  <!-- Particles -->
+  <script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
+  <!-- JSZip -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+</head>
+<body>
+  <!-- NAVIGATION BAR -->
+  <nav class="top-nav">
+    <ul>
+      <li><a href="index.html">🏠 Home</a></li>
+      <li><a href="settings.html">⚙️ Settings</a></li>
+      <li><a href="about.html">👤 About Me</a></li>
+      <li><a href="#" onclick="cloakSite()">🕶️ Cloak</a></li>
+
+      <!-- Profile -->
+      <li class="profile-menu">
+        <button id="profile-btn">
+          <img id="profile-pic" src="default-avatar.png" alt="Profile">
+        </button>
+        <div class="profile-dropdown" id="profile-dropdown"></div>
+      </li>
+    </ul>
+  </nav>
+
+  <!-- FILE MENU -->
+  <div class="file-menu">
+    <button class="file-btn">📂 File ▾</button>
+    <div class="file-dropdown">
+      <button onclick="newCodespace()">+ New Codespace</button>
+      <button onclick="openCodespace()">📂 Open Codespace</button>
+      <hr>
+      <button onclick="saveFile()">💾 Save File</button>
+      <button onclick="saveAllFiles()">💾 Save All Files</button>
+      <button onclick="downloadFile()">⬇️ Download File</button>
+      <button onclick="downloadAllFiles()">⬇️ Download All Files (ZIP)</button>
+      <hr>
+      <button onclick="renameCodespace()">✏️ Rename Codespace</button>
+      <button onclick="deleteCodespace()">🗑️ Delete Codespace</button>
+    </div>
+  </div>
+
+  <!-- APP LAYOUT -->
+  <div id="app">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <button class="home-logo" onclick="window.location.href='index.html'">
+          <img src="Screenshot 2025-09-17 171424.png" alt="ScriptlyCoding Logo">
+          <span>ScriptlyCoding</span>
+        </button>
+      </div>
+
+      <div class="sidebar-discord">
+        <a href="https://discord.gg/EXwvcWMY" target="_blank" class="discord-btn">💬 Join our Discord</a>
+      </div>
+
+      <div class="codespaces-section">
+        <h2>Files</h2>
+        <ul id="file-list"></ul>
+        <button onclick="addNewFile()">+ Add File</button>
+      </div>
+    </aside>
+
+    <main class="editor-section">
+      <h2 id="workspace-title">Codespace</h2>
+      <textarea id="editor" placeholder="Start coding..."></textarea>
+      <div class="editor-actions">
+        <button onclick="saveFile()">💾 Save File</button>
+        <button onclick="downloadFile()">⬇️ Download File</button>
+      </div>
+    </main>
+  </div>
+
+  <div id="particles-js"></div>
+
+  <!-- ====================== SCRIPTS ====================== -->
+  <script>
+    // ==== FIREBASE INIT ====
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "yourapp.firebaseapp.com",
+      projectId: "yourapp",
+      storageBucket: "yourapp.appspot.com",
+      messagingSenderId: "123456789",
+      appId: "1:123456789:web:abcdef123456"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const storage = firebase.storage();
+
+    // ==== CLOAK FUNCTION ====
+    function cloakSite() {
+      const win = window.open("about:blank", "_blank");
+      const doc = win.document.open();
+      doc.write(document.documentElement.outerHTML);
+      doc.close();
+      try { window.close(); } catch(e) {}
+    }
+
+    // ==== BACKGROUND + PARTICLES ====
+    function initParticles(color) {
+      const existing = document.getElementById("particles-js");
+      if (existing) existing.innerHTML = "";
+      particlesJS("particles-js", {
+        particles: {
+          number: { value: 60 },
+          size: { value: 3 },
+          move: { speed: 1.5 },
+          line_linked: { enable: true },
+          color: { value: color },
+        },
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const bg = localStorage.getItem("backgroundColor") || "#000000";
+      const pc = localStorage.getItem("particleColor") || "#ffffff";
+      document.body.style.backgroundColor = bg;
+      initParticles(pc);
+    });
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === "backgroundColor") {
+        document.body.style.backgroundColor = e.newValue;
+      }
+      if (e.key === "particleColor") {
+        initParticles(e.newValue);
+      }
+    });
+
+    // ==== WORKSPACE HANDLING ====
+    const urlParams = new URLSearchParams(window.location.search);
+    const workspaceId = urlParams.get("id");
+    let workspaces = JSON.parse(localStorage.getItem("workspaces") || "[]");
+    let currentWorkspace = workspaces.find(w => w.id === workspaceId);
+    let currentFile = null;
+
+    function renderFileList() {
+      const list = document.getElementById("file-list");
+      list.innerHTML = "";
+      currentWorkspace.files.forEach(file => {
+        const li = document.createElement("li");
+        li.innerHTML = `
+          <span onclick="openFile('${file.name}')">${file.name}</span>
+          <button onclick="deleteFile('${file.name}')">🗑️</button>
+        `;
+        list.appendChild(li);
+      });
+      document.getElementById("workspace-title").textContent = currentWorkspace.name;
+    }
+
+    function openFile(name) {
+      currentFile = currentWorkspace.files.find(f => f.name === name);
+      document.getElementById("editor").value = currentFile.content;
+    }
+
+    function saveFile() {
+      if (!currentFile) return alert("No file open.");
+      currentFile.content = document.getElementById("editor").value;
+      localStorage.setItem("workspaces", JSON.stringify(workspaces));
+      alert("File saved!");
+    }
+
+    function saveAllFiles() {
+      if (currentFile) {
+        currentFile.content = document.getElementById("editor").value;
+      }
+      localStorage.setItem("workspaces", JSON.stringify(workspaces));
+      alert("All files in this codespace have been saved!");
+    }
+
+    function downloadFile() {
+      if (!currentFile) return alert("No file open.");
+      const blob = new Blob([currentFile.content], { type: "text/plain" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = currentFile.name;
+      link.click();
+    }
+
+    async function downloadAllFiles() {
+      const zip = new JSZip();
+      currentWorkspace.files.forEach(file => {
+        zip.file(file.name, file.content);
+      });
+      const blob = await zip.generateAsync({ type: "blob" });
+      saveAs(blob, currentWorkspace.name + ".zip");
+    }
+
+    function addNewFile() {
+      const fileName = prompt("Enter new file name:", "newfile.txt");
+      if (!fileName) return;
+      const newFile = { name: fileName, content: "" };
+      currentWorkspace.files.push(newFile);
+      localStorage.setItem("workspaces", JSON.stringify(workspaces));
+      renderFileList();
+    }
+
+    function deleteFile(name) {
+      if (!confirm("Delete file " + name + "?")) return;
+      currentWorkspace.files = currentWorkspace.files.filter(f => f.name !== name);
+      localStorage.setItem("workspaces", JSON.stringify(workspaces));
+      renderFileList();
+      if (currentFile && currentFile.name === name) {
+        document.getElementById("editor").value = "";
+        currentFile = null;
+      }
+    }
+
+    // ==== FILE MENU ACTIONS ====
+    function newCodespace() {
+      alert("Redirecting to home to choose a template...");
+      location.href = "index.html";
+    }
+
+    function openCodespace() {
+      const names = workspaces.map(ws => ws.name);
+      if (names.length === 0) return alert("No saved codespaces.");
+      const choice = prompt("Enter the name of the codespace to open:\n" + names.join("\n"));
+      const ws = workspaces.find(w => w.name === choice);
+      if (ws) location.href = "codespace.html?id=" + ws.id;
+    }
+
+    function renameCodespace() {
+      const newName = prompt("Enter new name for this codespace:", currentWorkspace.name);
+      if (!newName) return;
+      currentWorkspace.name = newName;
+      localStorage.setItem("workspaces", JSON.stringify(workspaces));
+      renderFileList();
+    }
+
+    function deleteCodespace() {
+      if (!confirm("Delete this entire codespace?")) return;
+      workspaces = workspaces.filter(w => w.id !== workspaceId);
+      localStorage.setItem("workspaces", JSON.stringify(workspaces));
+      alert("Codespace deleted.");
+      location.href = "index.html";
+    }
+
+    renderFileList();
+
+    // ==== PROFILE MENU ====
+    const profileDropdown = document.getElementById("profile-dropdown");
+    const profilePic = document.getElementById("profile-pic");
+
+    auth.onAuthStateChanged(async (user) => {
+      if (user) {
+        profileDropdown.innerHTML = `
+          <p>${user.email}</p>
+          <button onclick="goSettings()">⚙️ Settings</button>
+          <button onclick="triggerUpload()">🖼️ Change Picture</button>
+          <input type="file" id="upload-profile" accept="image/*" style="display:none;">
+          <button onclick="logout()">🚪 Log Out</button>
+        `;
+        try {
+        const storageRef = storage.ref(`profilePictures/${user.uid}.jpg`);
+          profilePic.src = url;
+        } catch {
+          profilePic.src = "default-avatar.png";
+        }
+        document.getElementById("upload-profile").addEventListener("change", async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+         const storageRef = storage.ref(`profilePictures/${user.uid}.jpg`);
+          await storageRef.put(file);
+          const url = await storageRef.getDownloadURL();
+          profilePic.src = url;
+        });
+      } else {
+        profileDropdown.innerHTML = `
+          <button onclick="location.href='login.html?mode=signin'">🔑 Sign In</button>
+          <button onclick="location.href='login.html?mode=signup'">🆕 Sign Up</button>
+        `;
+        profilePic.src = "default-avatar.png";
+      }
+    });
+
+    function logout() {
+      auth.signOut().then(() => {
+        location.href = "login.html";
+      });
+    }
+    function goSettings() {
+      location.href = "settings.html";
+    }
+    function triggerUpload() {
+      document.getElementById("upload-profile").click();
+    }
+  </script>
+</body>
+</html>

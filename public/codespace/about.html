@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>About – ScriptlyCoding</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-storage.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
+</head>
+<body>
+  <nav class="top-nav">
+    <ul>
+      <li><a href="index.html">🏠 Home</a></li>
+      <li><a href="settings.html">⚙️ Settings</a></li>
+      <li><a href="about.html" class="active">👤 About Me</a></li>
+      <li><a href="#" onclick="cloakSite()">🕶️ Cloak</a></li>
+
+      <li class="profile-menu">
+        <button id="profile-btn">
+          <img id="profile-pic" src="default-avatar.png" alt="Profile">
+        </button>
+        <div class="profile-dropdown" id="profile-dropdown"></div>
+      </li>
+    </ul>
+  </nav>
+
+  <main class="about-page">
+    <img src="OIP.jpg" class="about-icon">
+    <h1>peekerbear</h1>
+  </main>
+
+  <div id="particles-js"></div>
+
+  <script>
+    const firebaseConfig = { /* same as index.html */ };
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const storage = firebase.storage();
+
+    function cloakSite(){const win=window.open("about:blank","_blank");const doc=win.document.open();doc.write(document.documentElement.outerHTML);doc.close();try{window.close();}catch(e){}}
+
+    function initParticles(c){const e=document.getElementById("particles-js");if(e)e.innerHTML="";particlesJS("particles-js",{particles:{number:{value:60},size:{value:3},move:{speed:1.5},line_linked:{enable:true},color:{value:c}}});}
+    document.addEventListener("DOMContentLoaded",()=>{const bg=localStorage.getItem("backgroundColor")||"#000000";const pc=localStorage.getItem("particleColor")||"#ffffff";document.body.style.backgroundColor=bg;initParticles(pc);});
+    window.addEventListener("storage",e=>{if(e.key==="backgroundColor")document.body.style.backgroundColor=e.newValue;if(e.key==="particleColor")initParticles(e.newValue);});
+  </script>
+</body>
+</html>

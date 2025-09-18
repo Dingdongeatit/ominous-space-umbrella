@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Checkout – ScriptlyCoding</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="style.css">
+  <!-- Stripe -->
+  <script src="https://js.stripe.com/v3/"></script>
+  <!-- PayPal -->
+  <script src="https://www.paypal.com/sdk/js?client-id=YOUR_PAYPAL_CLIENT_ID"></script>
+</head>
+<body>
+  <nav class="top-nav">
+    <ul>
+      <li><a href="index.html">🏠 Home</a></li>
+      <li><a href="pricing.html">💰 Pricing</a></li>
+      <li><a href="settings.html">⚙️ Settings</a></li>
+    </ul>
+  </nav>
+
+  <main class="checkout-page">
+    <h1>Upgrade to Pro</h1>
+    <p>Pay <strong>$5 / month</strong> to unlock unlimited codespaces and all features.</p>
+
+    <!-- Credit Card Option -->
+    <section class="checkout-section">
+      <h2>Credit Card</h2>
+      <button id="stripe-button">Pay with Card</button>
+    </section>
+
+    <!-- PayPal Option -->
+    <section class="checkout-section">
+      <h2>PayPal</h2>
+      <div id="paypal-button-container"></div>
+    </section>
+  </main>
+
+  <script>
+    // Stripe checkout
+    const stripe = Stripe("YOUR_STRIPE_PUBLIC_KEY");
+
+    document.getElementById("stripe-button").addEventListener("click", async () => {
+      // In production: make a request to your backend to create a Checkout Session
+      // Here we just simulate success
+      alert("Simulated card payment successful!");
+      localStorage.setItem("plan", "pro");
+      location.href = "index.html";
+    });
+
+    // PayPal checkout
+    paypal.Buttons({
+      createOrder: (data, actions) => {
+        return actions.order.create({
+          purchase_units: [{ amount: { value: "5.00" } }]
+        });
+      },
+      onApprove: (data, actions) => {
+        return actions.order.capture().then(details => {
+          alert("Thank you " + details.payer.name.given_name + "! You are now Pro!");
+          localStorage.setItem("plan", "pro");
+          location.href = "index.html";
+        });
+      }
+    }).render('#paypal-button-container');
+  </script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Pricing – ScriptlyCoding</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- NAVBAR -->
+  <nav class="top-nav">
+    <ul>
+      <li><a href="index.html">🏠 Home</a></li>
+      <li><a href="settings.html">⚙️ Settings</a></li>
+      <li><a href="about.html">👤 About Me</a></li>
+      <li><a href="pricing.html" class="active">💰 Pricing</a></li>
+    </ul>
+  </nav>
+
+  <!-- PRICING PAGE -->
+  <main class="pricing-page">
+    <h1>Choose Your Plan</h1>
+    <div class="pricing-grid">
+
+      <!-- FREE PLAN -->
+      <div class="plan" id="free-plan">
+        <h2>Free</h2>
+        <p>Basic access to ScriptlyCoding</p>
+        <ul style="list-style:none; padding:0; margin-top:10px; color:#ccc;">
+          <li>• Max 2 codespaces</li>
+          <li>• Basic features only</li>
+        </ul>
+        <h3>$0 / month</h3>
+        <div class="current-badge" style="display:none;">✅ Current Plan</div>
+        <button onclick="setFree()">Select</button>
+      </div>
+
+      <!-- PRO PLAN -->
+      <div class="plan" id="pro-plan">
+        <h2>Pro</h2>
+        <p>Unlimited codespaces and full features</p>
+        <ul style="list-style:none; padding:0; margin-top:10px; color:#ccc;">
+          <li>• Unlimited codespaces</li>
+          <li>• Cloak, Themes, Particles</li>
+        </ul>
+        <h3>$5 / month</h3>
+        <div class="current-badge" style="display:none;">✅ Current Plan</div>
+        <button onclick="location.href='checkout.html'">Upgrade</button>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    function setFree(){
+      localStorage.setItem("plan","free");
+      alert("You are now on the FREE plan.");
+      location.href = "index.html";
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const plan = localStorage.getItem("plan") || "free";
+      const freeCard = document.getElementById("free-plan");
+      const proCard = document.getElementById("pro-plan");
+
+      if(plan === "free"){
+        freeCard.classList.add("active-plan");
+        freeCard.querySelector(".current-badge").style.display = "block";
+        freeCard.querySelector("button").disabled = true;
+        freeCard.querySelector("button").textContent = "Selected";
+      } else {
+        proCard.classList.add("active-plan");
+        proCard.querySelector(".current-badge").style.display = "block";
+        proCard.querySelector("button").disabled = true;
+        proCard.querySelector("button").textContent = "Selected";
+      }
+    });
+  </script>
+</body>
+</html>

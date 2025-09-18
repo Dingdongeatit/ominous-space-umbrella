@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Home – ScriptlyCoding</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="style.css">
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-storage.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
+</head>
+<body>
+  <!-- NAVBAR -->
+  <nav class="top-nav">
+    <ul>
+      <li><a href="index.html" class="active">🏠 Home</a></li>
+      <li><a href="settings.html">⚙️ Settings</a></li>
+      <li><a href="about.html">👤 About Me</a></li>
+      <li><a href="#" onclick="cloakSite()">🕶️ Cloak</a></li>
+
+      <li class="profile-menu">
+        <button id="profile-btn">
+          <img id="profile-pic" src="default-avatar.png" alt="Profile">
+        </button>
+        <div class="profile-dropdown" id="profile-dropdown"></div>
+      </li>
+    </ul>
+  </nav>
+
+  <main class="templates-page">
+    <h1>Choose a Template</h1>
+    <div class="template-grid">
+      <div class="template-card" onclick="createCodespace('Blank')">
+        <img src="blank-icon.png" alt="Blank">
+        <h3>Blank</h3>
+      </div>
+      <div class="template-card" onclick="createCodespace('Python')">
+        <img src="python-icon.png" alt="Python">
+        <h3>Python</h3>
+      </div>
+      <div class="template-card" onclick="createCodespace('HTML')">
+        <img src="html-icon.png" alt="HTML">
+        <h3>HTML</h3>
+      </div>
+    </div>
+
+    <h2>Your Saved Codespaces</h2>
+    <ul id="codespace-list"></ul>
+  </main>
+
+  <div id="particles-js"></div>
+
+  <script>
+    // Firebase
+    const firebaseConfig = {
+      apiKey: "AIzaSyAFN3v-XB1FpxWnrIrQHK8njE7otqe6xQE",
+  authDomain: "simplycoding-b1f59.firebaseapp.com",
+  projectId: "simplycoding-b1f59",
+  storageBucket: "simplycoding-b1f59.firebasestorage.app",
+  messagingSenderId: "834742257134",
+  appId: "1:834742257134:web:5005fdb2da8cb9e9763aff",
+  measurementId: "G-5W0KQSHT1Y"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const storage = firebase.storage();
+
+    // Cloak
+    function cloakSite() {
+      const win = window.open("about:blank", "_blank");
+      const doc = win.document.open();
+      doc.write(document.documentElement.outerHTML);
+      doc.close();
+      try{window.close();}catch(e){}
+    }
+
+    // Particles
+    function initParticles(color) {
+      const existing = document.getElementById("particles-js");
+      if (existing) existing.innerHTML = "";
+      particlesJS("particles-js", {
+        particles: {
+          number: { value: 60 },
+          size: { value: 3 },
+          move: { speed: 1.5 },
+          line_linked: { enable: true },
+          color: { value: color },
+        },
+      });
+    }
+    document.addEventListener("DOMContentLoaded", () => {
+      const bg = localStorage.getItem("backgroundColor") || "#000000";
+      const pc = localStorage.getItem("particleColor") || "#ffffff";
+      document.body.style.backgroundColor = bg;
+      initParticles(pc);
+      renderList();
+    });
+    window.addEventListener("storage", (e) => {
+      if (e.key === "backgroundColor") document.body.style.backgroundColor = e.newValue;
+      if (e.key === "particleColor") initParticles(e.newValue);
+    });
+
+    // Codespaces
+    let workspaces = JSON.parse(localStorage.getItem("workspaces") || "[]");
+
+    function createCodespace(template) {
+      const id = Date.now().toString();
+      let defaultFiles = [];
+      if (template === "Python") defaultFiles = [{name:"main.py", content:"# Start coding"}];
+      if (template === "HTML") defaultFiles = [{name:"index.html", content:"<!-- Start coding -->"}];
+      workspaces.push({id:id, name:`${template} Project`, files:defaultFiles});
+      localStorage.setItem("workspaces", JSON.stringify(workspaces));
+      location.href = "codespace.html?id=" + id;
+    }
+
+    function renderList() {
+      const list = document.getElementById("codespace-list");
+      list.innerHTML = "";
+      workspaces.forEach(ws => {
+        const li = document.createElement("li");
+        li.innerHTML = `<span>${ws.name}</span> <button onclick="openCodespace('${ws.id}')">Open</button>`;
+        list.appendChild(li);
+      });
+    }
+
+    function openCodespace(id) {
+      location.href = "codespace.html?id=" + id;
+    }
+
+    // Profile Menu
+    const profileDropdown = document.getElementById("profile-dropdown");
+    const profilePic = document.getElementById("profile-pic");
+
+    auth.onAuthStateChanged(async (user)=>{
+      if(user){
+        profileDropdown.innerHTML = `
+          <p>${user.email}</p>
+          <button onclick="location.href='settings.html'">⚙️ Settings</button>
+          <button onclick="triggerUpload()">🖼️ Change Picture</button>
+          <input type="file" id="upload-profile" accept="image/*" style="display:none;">
+          <button onclick="logout()">🚪 Log Out</button>`;
+        try{
+          const url = await storage.ref(`profilePictures/${user.uid}.jpg`).getDownloadURL();
+          profilePic.src = url;
+        }catch{profilePic.src="default-avatar.png";}
+        document.getElementById("upload-profile").addEventListener("change", async (e)=>{
+          const file = e.target.files[0];
+          if(!file)return;
+          const storageRef = storage.ref(`profilePictures/${user.uid}.jpg`);
+          await storageRef.put(file);
+          profilePic.src = await storageRef.getDownloadURL();
+        });
+      } else {
+        profileDropdown.innerHTML = `
+          <button onclick="location.href='login.html?mode=signin'">🔑 Sign In</button>
+          <button onclick="location.href='login.html?mode=signup'">🆕 Sign Up</button>`;
+        profilePic.src="default-avatar.png";
+      }
+    });
+
+    function logout(){auth.signOut().then(()=>location.href="login.html");}
+    function triggerUpload(){document.getElementById("upload-profile").click();}
+  </script>
+</body>
+</html>
